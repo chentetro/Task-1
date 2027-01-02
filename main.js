@@ -43,11 +43,60 @@ function isValidEmail(email) {
   return emailRegex.test(email.trim());
 }
 
+async function compressImage(file) {
+  const options = {
+    maxSizeMB: 0.5,          
+    maxWidthOrHeight: 800,  
+    fileType: 'image/jpeg', 
+    useWebWorker: true      
+  };
+  return await imageCompression(file, options);
+}
+
+async function addUser() {
+    const file=pictureInput.files[0];
+    if(!file) {
+        alert('Please select a picture.');
+        return;
+    }
+
+    const email=emailInput.value.trim();
+    if(!isValidEmail(email)) {
+        alert('Please enter a valid email address.');
+        return;
+    }
+    try {
+
+    const compressedPicture = await compressImage(file);
+    const fileName = file.name.replace(/\.[^.]+$/, '.jpg');
+
+    const formData = new FormData();
+    formData.append('username', usernameInput.value);
+    formData.append('email', email);
+    formData.append('birthdate', birthdateInput.value);
+    formData.append('picture', compressedPicture, fileName);
+    const response = await fetch('https://localhost:5074/api/users', {
+      method: 'POST',
+      body: formData
+    });
+
+    if (!response.ok) {
+      throw new Error(`Server error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    console.log('User created:', data);
+    form.reset();
+  } catch (error) {
+    console.error('Error creating user:', error);
+    alert('Failed to create user.');
+  }
+
+}
+
+// 4. חיבור לטופס בלחיצה על Submit
 form.addEventListener('submit', (e) => {
   e.preventDefault();
-
-  if (!isValidEmail(emailInput.value)) {
-    alert('Please enter a valid email address');
-    return;
-  }
+  addUser();
 });
+
